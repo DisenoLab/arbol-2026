@@ -1,0 +1,1 @@
+Copiar acá el modelo de SolidWorks y el STEP final (ver ../README.md).

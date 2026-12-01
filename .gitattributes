@@ -1,0 +1,17 @@
+# Archivos binarios: Git no intenta mezclarlos ni mostrar diferencias de texto
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.xlsx binary
+*.docx binary
+# DXF y SVG son texto, pero muy largos: no mostrar diferencias línea por línea
+*.dxf  -diff
+*.svg  -diff
+
+# Para archivos pesados (SolidWorks, Blender, STEP), activar Git LFS
+# descomentando estas líneas (requiere Git LFS instalado):
+# *.SLDPRT filter=lfs diff=lfs merge=lfs -text
+# *.SLDASM filter=lfs diff=lfs merge=lfs -text
+# *.SLDDRW filter=lfs diff=lfs merge=lfs -text
+# *.step   filter=lfs diff=lfs merge=lfs -text
+# *.blend  filter=lfs diff=lfs merge=lfs -text

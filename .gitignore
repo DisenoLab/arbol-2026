@@ -1,0 +1,15 @@
+# Temporales de Office / Windows / Mac
+~$*
+*.tmp
+*.bak
+Thumbs.db
+desktop.ini
+.DS_Store
+# SolidWorks
+*.SLDPRT.bak
+*.SLDASM.bak
+~*.SLDPRT
+~*.SLDASM
+# Blender
+*.blend1
+*.blend2
