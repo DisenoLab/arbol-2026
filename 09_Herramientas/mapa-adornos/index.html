@@ -30,7 +30,7 @@ h1{font-size:clamp(22px,2.4vw,30px);line-height:1.05;letter-spacing:-.02em;margi
 h1 span{color:var(--green)}
 .status{font-size:13px;color:var(--mute)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
-main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;padding:16px max(2vw,16px)}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;padding:16px max(2vw,16px);align-items:start}
 .card{background:var(--panel);border-radius:12px;padding:12px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
 .tab{min-width:64px}
@@ -110,6 +110,7 @@ textarea{width:100%;min-height:200px;font:13px/1.4 ui-monospace,monospace;border
   <section class="card" aria-label="Caras del módulo en 2D">
     <p class="armhint" id="armHint" hidden></p>
     <div class="tabs" id="tabs"></div>
+    <div class="tabs" id="ftabs" hidden></div>
     <div class="faces" id="faces"></div>
     <div class="legend">
       <span><i style="background:var(--wood)"></i>tablas (no se editan)</span>
@@ -134,7 +135,7 @@ textarea{width:100%;min-height:200px;font:13px/1.4 ui-monospace,monospace;border
   <section class="card list" aria-label="Lista numerada">
     <h2>Lista numerada</h2>
     <div class="sum" id="sum"></div>
-    <div class="scroll"><table><thead><tr><th>N.º</th><th>Adorno</th><th>Mód.</th><th>Cara</th><th>Color</th><th>x</th><th>altura</th><th>Avisos</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>N.º</th><th>Adorno</th><th>Mód.</th><th>Cara</th><th>Color</th><th>x</th><th>altura</th><th>giro</th><th>Avisos</th></tr></thead><tbody id="rows"></tbody></table></div>
     <p class="note">x: mm desde el centro de la cara (positivo a la derecha, mirando de afuera). Altura: mm sobre la cara inclinada, desde el borde de abajo del módulo hasta la base del adorno.</p>
   </section>
 </div>
@@ -166,19 +167,20 @@ const COLORS=[['blanco','#f4f1ea'],['amarillo','#f7b863'],['rojo','#e04e55'],['v
 const HEX=Object.fromEntries(COLORS);
 const FAM={icono:'Íconos',regalo:'Regalos',campana:'Campanas',esfera:'Esferas',pino:'Pinos',baston:'Bastones',estrella:'Estrellas'};
 let D=null, ITEMS=[], BYID={};
-let S={p:{},c:{},v:{}};      // p: id -> [m,f,x,y] (mm) · c: color · v: diseño
+let S={p:{},c:{},v:{},r:{}};      // p: id -> [m,f,x,y] (mm) · c: color · v: diseño
 const CLIENT=Math.random().toString(36).slice(2,10);let rev=0, ackRev=0;
 let hist=[], mod=1, single=null, selId=null, filt='all', saved=true, remoteReady=false, db=null, dl=null, docRef=null, writing=false, pending=false, dragging=null;
 
 function buildItems(){ITEMS=D.items;BYID=Object.fromEntries(ITEMS.map(o=>[o.id,o]))}
 const shp=o=>D.shapes[o.shape];
 const colorOf=id=>S.c[id]||BYID[id].col;
+const rotOf=id=>(S.r&&S.r[id])||0;
 const varOf=id=>{const v=S.v&&S.v[id];return v&&shp(BYID[id]).art[v]?v:BYID[id].var};
 function artSVG(id){return (shp(BYID[id]).art[varOf(id)]||[]).map(([f,st,sw,d,eo])=>`<path d="${d}" fill="${f||'none'}"${eo?' fill-rule="evenodd"':''}${st?` stroke="${st}" stroke-width="${sw}"`:''}/>`).join('')}
 const F=m=>D.faces[m];
 function halfW(m,y){const f=F(m);return (f.b+(f.t-f.b)*y/f.s)/2}
 function waveAt(m,x){const w=F(m).wave;if(x<=w[0][0])return w[0][1];if(x>=w[w.length-1][0])return w[w.length-1][1];const i=Math.min(w.length-2,Math.floor((x-w[0][0])/25));const a=w[i],b=w[i+1];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]||1)}
-function bbox(id,pl){const s=shp(BYID[id]);const [m,f,x,y]=pl;return {x0:x-s.w/2,x1:x+s.w/2,y0:y,y1:y+s.h}}
+function bbox(id,pl){const s=shp(BYID[id]);const [m,f,x,y]=pl;const a=rotOf(id)*Math.PI/180,c=Math.abs(Math.cos(a)),n=Math.abs(Math.sin(a)),W=s.w*c+s.h*n,H=s.w*n+s.h*c,cy=y+s.h/2;return {x0:x-W/2,x1:x+W/2,y0:cy-H/2,y1:cy+H/2}}
 function warnings(id){
   const pl=S.p[id]; if(!pl) return [];
   const [m,f,x,y]=pl, b=bbox(id,pl), out=[], M=30;
@@ -218,7 +220,8 @@ function ornG(id,num,u){
   const o=BYID[id],[m,f,x,y]=S.p[id],w=warnings(id),sel=id===selId,s=shp(o);u=u||F(m).b/450;
   const stroke=sel?'#1f6feb':(w.length?'#d9480f':'#302c2d'), sw=(sel?2.6:(w.length?2:0.9))*u, fs=13*u;
   const d=polyPath(o),fill=HEX[colorOf(id)],cid='cp'+id.replace(/[^a-z0-9]/gi,'');
-  return `<g class="orn" data-id="${esc(id)}" transform="translate(${x} ${-y})"><clipPath id="${cid}"><path d="${d}"/></clipPath><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw*2}" stroke-linejoin="round"/><path d="${d}" fill="${fill}"/><g clip-path="url(#${cid})">${artSVG(id)}</g><text x="0" y="${-s.h/2+fs*0.35}" text-anchor="middle" font-size="${fs}" stroke-width="${fs*0.22}">${num}</text></g>`;
+  const rt=rotOf(id);
+  return `<g class="orn" data-id="${esc(id)}" transform="translate(${x} ${-y})"><g transform="rotate(${-rt} 0 ${-s.h/2})"><clipPath id="${cid}"><path d="${d}"/></clipPath><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw*2}" stroke-linejoin="round"/><path d="${d}" fill="${fill}"/><g clip-path="url(#${cid})">${artSVG(id)}</g></g><text x="0" y="${-s.h/2+fs*0.35}" text-anchor="middle" font-size="${fs}" stroke-width="${fs*0.22}">${num}</text></g>`;
 }
 function renderTabs(){
   const cnt=[0,0,0,0,0,0];Object.values(S.p).forEach(p=>cnt[p[0]]++);
@@ -228,10 +231,11 @@ function renderTabs(){
 function render2D(){
   renderTabs();
   const fs=single?[single]:FACE_NAMES;
-  $('#faces').className='faces'+(single?' one':'');
+  const ft=$('#ftabs');ft.hidden=!single;ft.innerHTML=single?FACE_NAMES.map(f=>`<button class="tab fsel" data-f="${f}" aria-pressed="${f===single}">Cara ${f}</button>`).join(''):'';
+  $('#faces').className='faces'+(single?' one':'');$('#faces').style.gridTemplateColumns=single?'minmax(0,1fr)':'';
   const fc=F(mod);
   $('#lgOla').style.background=fc.color;
-  $('#faces').innerHTML=(single?`<div class="tabs">${FACE_NAMES.map(f=>`<button class="tab fsel" data-f="${f}" aria-pressed="${f===single}">Cara ${f}</button>`).join('')}</div>`:'')+fs.map(f=>{const n=Object.values(S.p).filter(p=>p[0]===mod&&p[1]===f).length;
+  $('#faces').innerHTML=fs.map(f=>{const n=Object.values(S.p).filter(p=>p[0]===mod&&p[1]===f).length;
     return `<div class="face" data-f="${f}"><h3><span>M${mod} · cara ${f}</span><small>${n} adornos · base ${(fc.b/1000).toLocaleString('es-AR')} m</small></h3>${faceSVG(mod,f)}</div>`}).join('');
   renderOrns();
 }
@@ -253,13 +257,14 @@ function renderTray(){
 }
 function renderSel(){
   const el=$('#sel');
-  if(!selId){el.innerHTML='<h2>Ficha del adorno</h2><p class="note" style="margin:0">Elegí un adorno en las caras, en el 3D, en la bandeja o en la lista. Con las flechas del teclado se mueve de a 10 mm (con Shift, de a 50); Supr lo devuelve a la bandeja.</p>';return}
+  if(!selId){el.innerHTML='<h2>Ficha del adorno</h2><p class="note" style="margin:0">Elegí un adorno en las caras, en el 3D, en la bandeja o en la lista. Con las flechas del teclado se mueve de a 10 mm (con Shift, de a 50); R lo gira 15° (Shift+R, al otro lado); Supr lo devuelve a la bandeja.</p>';return}
   const o=BYID[selId],s=shp(o),pl=S.p[selId],w=warnings(selId),{n}=numbering();
   el.innerHTML=`<h2>${pl?'N.º '+n[selId]+' · ':''}${esc(o.label)}</h2>
   <dl><dt>Familia</dt><dd>${FAM[o.fam]}</dd><dt>Medida</dt><dd>${s.w} × ${s.h} mm</dd>
   <dt>Lugar</dt><dd class="row"><select id="sM" aria-label="Módulo">${[1,2,3,4,5].map(m=>`<option value="${m}"${pl&&pl[0]===m?' selected':''}>M${m}</option>`).join('')}</select>
   <select id="sF" aria-label="Cara">${FACE_NAMES.map(f=>`<option${pl&&pl[1]===f?' selected':''}>${f}</option>`).join('')}</select>
   ${pl?'':'<button id="sPut" class="pri">Ubicar</button>'}</dd>
+  ${pl?`<dt>Giro</dt><dd class="row"><button class="rot" data-d="15" title="Girar 15° a la izquierda (Shift+R)" aria-label="Girar 15 grados a la izquierda">⟲ 15°</button><button class="rot" data-d="-15" title="Girar 15° a la derecha (R)" aria-label="Girar 15 grados a la derecha">⟳ 15°</button><input id="sR" class="num" type="number" step="5" value="${rotOf(selId)}" aria-label="giro en grados"><button class="rot" data-d="0" title="Volver a 0°">0°</button></dd>`:''}
   ${pl?`<dt>x / altura</dt><dd class="row"><input id="sX" class="num" type="number" step="10" value="${pl[2]}" aria-label="x en mm"><input id="sY" class="num" type="number" step="10" value="${pl[3]}" aria-label="altura en mm"></dd>`:''}
   ${Object.keys(s.art).length>1?`<dt>Diseño</dt><dd><select id="sV" aria-label="Diseño">${Object.keys(s.art).map(v=>`<option${v===varOf(selId)?' selected':''}>${esc(v)}</option>`).join('')}</select></dd>`:''}
   <dt>Pintar de</dt><dd class="swatches">${COLORS.map(([k,h])=>`<button class="sw" data-c="${k}" title="${k}${k===o.col?' (informe de pintura)':''}" aria-label="${k}" aria-pressed="${colorOf(selId)===k}" style="background:${h}"></button>`).join('')}</dd></dl>
@@ -271,8 +276,9 @@ function renderList(){
   const per=[1,2,3,4,5].map(m=>placed.filter(id=>S.p[id][0]===m).length);
   const nw=placed.filter(id=>warnings(id).length).length;
   $('#sum').innerHTML=`<div><b>${placed.length}/${tot}</b><span>ubicados</span></div>`+per.map((c,i)=>`<div><b>${c}</b><span>en M${i+1}</span></div>`).join('')+`<div><b style="color:${nw?'var(--warn)':'var(--green)'}">${nw}</b><span>con avisos</span></div>`;
-  $('#rows').innerHTML=placed.map(id=>{const p=S.p[id],w=warnings(id);return `<tr data-id="${esc(id)}" class="${id===selId?'pick':''}"><td class="n">${n[id]}</td><td>${esc(BYID[id].label)}</td><td>M${p[0]}</td><td>${p[1]}</td><td>${colorOf(id)}</td><td class="n">${p[2]}</td><td class="n">${p[3]}</td><td>${w.length?'<span class="w">'+w.join(' · ')+'</span>':''}</td></tr>`}).join('')||'<tr><td colspan="8" class="note">Todavía no hay adornos ubicados.</td></tr>';
+  $('#rows').innerHTML=placed.map(id=>{const p=S.p[id],w=warnings(id);return `<tr data-id="${esc(id)}" class="${id===selId?'pick':''}"><td class="n">${n[id]}</td><td>${esc(BYID[id].label)}</td><td>M${p[0]}</td><td>${p[1]}</td><td>${colorOf(id)}</td><td class="n">${p[2]}</td><td class="n">${p[3]}</td><td class="n">${rotOf(id)?rotOf(id)+'°':''}</td><td>${w.length?'<span class="w">'+w.join(' · ')+'</span>':''}</td></tr>`}).join('')||'<tr><td colspan="9" class="note">Todavía no hay adornos ubicados.</td></tr>';
 }
+function setRot(id,deg){const b=snap();deg=((Math.round(deg)%360)+540)%360-180;S.r=S.r||{};if(deg)S.r[id]=deg;else delete S.r[id];if(snap()!==b){commit(b);refreshLight()}}
 function renderAll(){render2D();renderTray();renderSel();renderList();build3DOrns()}
 function refreshLight(){renderOrns();renderTray();renderSel();renderList();renderTabs();build3DOrns()}
 
@@ -287,7 +293,7 @@ async function save(){
   if(!docRef){ackRev=rev;saved=true;setStatus(db===null?'Guardado solo en este navegador':'Guardado en este navegador');return}
   if(writing){pending=true;return}
   writing=true;const r=rev;
-  try{await docRef.set({p:S.p,c:S.c,v:S.v||{},by:CLIENT,at:Date.now()});ackRev=Math.max(ackRev,r);if(ackRev===rev){saved=true;setStatus('Guardado para todo el equipo · '+new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}))}}
+  try{await docRef.set({p:S.p,c:S.c,v:S.v||{},r:S.r||{},by:CLIENT,at:Date.now()});ackRev=Math.max(ackRev,r);if(ackRev===rev){saved=true;setStatus('Guardado para todo el equipo · '+new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}))}}
   catch(e){setStatus('No se pudo guardar en la base compartida (¿permiso de edición?). Queda guardado en este navegador.')}
   writing=false; if(pending||ackRev<rev){pending=false;if(ackRev<rev)save()}
 }
@@ -456,7 +462,8 @@ function build3DOrns(){
     const g=new THREE.ShapeGeometry(s.polys.map(q=>new THREE.Shape(q.map(p=>new THREE.Vector2(p[0],p[1])))));
     const pos=g.attributes.position,uv=new Float32Array(pos.count*2);
     const out=new THREE.Vector3(B.n[0],0,-B.n[1]).multiplyScalar(0.025);
-    for(let i=0;i<pos.count;i++){const lx=pos.getX(i),ly=pos.getY(i);uv[2*i]=(lx+s.w/2)/s.w;uv[2*i+1]=ly/s.h;const P=B.P(lx+x,ly+y).add(out);pos.setXYZ(i,P.x,P.y,P.z)}
+    const ra=rotOf(id)*Math.PI/180,rc=Math.cos(ra),rs=Math.sin(ra);
+    for(let i=0;i<pos.count;i++){const lx=pos.getX(i),ly=pos.getY(i);uv[2*i]=(lx+s.w/2)/s.w;uv[2*i+1]=ly/s.h;const dy=ly-s.h/2,qx=lx*rc-dy*rs,qy=lx*rs+dy*rc+s.h/2;const P=B.P(qx+x,qy+y).add(out);pos.setXYZ(i,P.x,P.y,P.z)}
     g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.computeVertexNormals();
     const sel=id===selId;
     const mat=new THREE.MeshLambertMaterial({map:texFor(id),side:THREE.DoubleSide,emissive:sel?0x1f6feb:0x000000,emissiveIntensity:sel?0.45:0});
@@ -474,11 +481,13 @@ document.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,tr[data-id]');if(!t)return;
-  if(t.classList.contains('tab')){mod=+t.dataset.m;single=null;render2D();return}
+  if(t.classList.contains('fsel')){single=t.dataset.f;render2D();return}
+  if(t.classList.contains('tab')&&t.dataset.m){mod=+t.dataset.m;single=null;render2D();return}
   if(t.id==='vw'){single=single?null:(selId&&S.p[selId]&&S.p[selId][0]===mod?S.p[selId][1]:'A');render2D();return}
   if(t.classList.contains('fsel')){single=t.dataset.f;render2D();return}
   if(t.parentElement&&t.parentElement.id==='filt'){filt=t.dataset.k;renderTray();return}
   if(t.matches('tr[data-id]')){selId=t.dataset.id;const p=S.p[selId];if(p&&p[0]!==mod){mod=p[0];single=null;render2D()}refreshLight();return}
+  if(t.classList.contains('rot')&&selId&&S.p[selId]){setRot(selId,+t.dataset.d===0?0:rotOf(selId)+(+t.dataset.d));return}
   if(t.classList.contains('sw')){const b=snap();S.c[selId]=t.dataset.c;commit(b);refreshLight();return}
   if(t.id==='sOut'){const b=snap();delete S.p[selId];commit(b);refreshLight();return}
   if(t.id==='sPut'){const b=snap(),m=+$('#sM').value,f=$('#sF').value;const sp=bestSpot(selId,m,f,S.p,false)||{x:0,y:200};S.p[selId]=[m,f,sp.x,sp.y];mod=m;single=null;commit(b);render2D();refreshLight();return}
@@ -489,12 +498,13 @@ document.addEventListener('click',e=>{
   if(t.id==='copy'){navigator.clipboard.writeText(csv()).then(()=>$('#dlNote').textContent='Lista copiada.',()=>$('#dlNote').textContent='No se pudo copiar: seleccioná el texto y copialo a mano.');return}
   if(t.id==='dlCsv'){download('mapa_adornos_EMEC.csv',csv());return}
   if(t.id==='dlSvg'){download('mapa_adornos_EMEC_laminas.svg',sheetSVG());return}
-  if(t.id==='seedYes'){const b=snap();S.p=JSON.parse(JSON.stringify(D.seed));commit(b);$('#dlg').close();renderAll();return}
-  if(t.id==='autoYes'){const b=snap();S.p=propose();commit(b);$('#dlg').close();renderAll();return}
+  if(t.id==='seedYes'){const b=snap();S.p=JSON.parse(JSON.stringify(D.seed));S.r={};commit(b);$('#dlg').close();renderAll();return}
+  if(t.id==='autoYes'){const b=snap();S.p=propose();S.r={};commit(b);$('#dlg').close();renderAll();return}
 });
 document.addEventListener('change',e=>{
   if(!selId)return;const pl=S.p[selId];
   if((e.target.id==='sM'||e.target.id==='sF')&&pl){const b=snap(),m=+$('#sM').value,f=$('#sF').value;const sp=bestSpot(selId,m,f,Object.fromEntries(Object.entries(S.p).filter(([k])=>k!==selId)),false)||{x:0,y:200};S.p[selId]=[m,f,sp.x,sp.y];mod=m;single=null;commit(b);render2D();refreshLight()}
+  if(e.target.id==='sR'&&pl){setRot(selId,+e.target.value||0);return}
   if(e.target.id==='sV'){const b=snap();S.v=S.v||{};S.v[selId]=e.target.value;commit(b);refreshLight();return}
   if((e.target.id==='sX'||e.target.id==='sY')&&pl){const b=snap();pl[2]=Math.round(+$('#sX').value||0);pl[3]=Math.max(0,Math.round(+$('#sY').value||0));commit(b);refreshLight()}
 });
@@ -504,11 +514,12 @@ document.addEventListener('keydown',e=>{
   if(!selId||!S.p[selId]||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
   const d=e.shiftKey?50:10,mv={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,d],ArrowDown:[0,-d]}[e.key];
   if(mv){e.preventDefault();const b=snap();S.p[selId][2]+=mv[0];S.p[selId][3]=Math.max(0,S.p[selId][3]+mv[1]);commit(b);refreshLight()}
+  if(e.key==='r'||e.key==='R'){e.preventDefault();setRot(selId,rotOf(selId)+(e.shiftKey?15:-15));return}
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();$('#sOut')&&$('#sOut').click()}
 });
 
 /* ---------- exportar ---------- */
-function csv(){const {n,placed}=numbering();return ['n;adorno;modulo;cara;pintar;diseno;ancho_mm;alto_mm;x_mm;altura_mm;avisos',...placed.map(id=>{const p=S.p[id],s=shp(BYID[id]);return [n[id],BYID[id].label,'M'+p[0],p[1],colorOf(id),varOf(id),s.w,s.h,p[2],p[3],warnings(id).join(' / ')].join(';')})].join('\n')}
+function csv(){const {n,placed}=numbering();return ['n;adorno;modulo;cara;pintar;diseno;ancho_mm;alto_mm;x_mm;altura_mm;giro_grados;avisos',...placed.map(id=>{const p=S.p[id],s=shp(BYID[id]);return [n[id],BYID[id].label,'M'+p[0],p[1],colorOf(id),varOf(id),s.w,s.h,p[2],p[3],rotOf(id),warnings(id).join(' / ')].join(';')})].join('\n')}
 function sheetSVG(){
   const {n}=numbering();let out='',Y=0;const gap=400;
   for(let m=1;m<=5;m++){const fc=F(m);let X=0;
@@ -536,7 +547,7 @@ async function boot(){
   try{D=await (await fetch('data.json')).json()}catch(e){setStatus('No se pudieron cargar las caras.');return}
   buildItems();
   let local=null;try{local=JSON.parse(localStorage.getItem('mapaAdornosEMEC2')||'null')}catch(e){}
-  if(local&&local.p){S=Object.assign({c:{},v:{}},local)}else{S={p:JSON.parse(JSON.stringify(D.seed)),c:{},v:{}};saved=false;setStatus('Mapa anterior como punto de partida · se guarda al primer cambio')}
+  if(local&&local.p){S=Object.assign({c:{},v:{},r:{}},local)}else{S={p:JSON.parse(JSON.stringify(D.seed)),c:{},v:{},r:{}};saved=false;setStatus('Mapa anterior como punto de partida · se guarda al primer cambio')}
   $('#undo').disabled=true;
   renderAll();init3D();
   const u=window.claude&&window.claude.use?window.claude.use:null;
@@ -546,7 +557,7 @@ async function boot(){
     u('db').then(x=>{db=x;if(!db){clearTimeout(to);setStatus('Sin base compartida: se guarda solo en este navegador');return}
       docRef=db.doc('mapa/v2');
       docRef.onSnapshot(sn=>{clearTimeout(to);remoteReady=true;const d=sn&&(sn.data?sn.data():sn);
-        if(d&&d.p){if(d.by===CLIENT||dragging||writing||ackRev<rev)return;S=JSON.parse(JSON.stringify({p:d.p,c:d.c||{},v:d.v||{}})); /* la base entrega datos congelados: se trabaja sobre una copia */saved=true;setStatus('Mapa compartido · actualizado '+new Date(d.at||Date.now()).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}));renderAll()}
+        if(d&&d.p){if(d.by===CLIENT||dragging||writing||ackRev<rev)return;S=JSON.parse(JSON.stringify({p:d.p,c:d.c||{},v:d.v||{},r:d.r||{}})); /* la base entrega datos congelados: se trabaja sobre una copia */saved=true;setStatus('Mapa compartido · actualizado '+new Date(d.at||Date.now()).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}));renderAll()}
         else setStatus('Base compartida vacía: la propuesta se guarda al primer cambio');
       },()=>{clearTimeout(to);setStatus('No se pudo leer la base compartida')});
     }).catch(()=>{clearTimeout(to);setStatus('Sin base compartida: se guarda solo en este navegador')});

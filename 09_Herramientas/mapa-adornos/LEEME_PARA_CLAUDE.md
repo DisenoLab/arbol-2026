@@ -17,7 +17,8 @@ Es un artefacto para reubicar los 77 adornos del árbol EMEC 2026 sobre las cara
 ## Qué hace
 - **2D:** para cada módulo muestra las 4 caras desplegadas en verdadera magnitud, con las tablas y la ola v2 de fondo (no se editan) y la guirnalda sobre la línea de la ola. Los adornos se arrastran dentro de una cara, a otra cara o a la bandeja. También se pueden ubicar con un toque: se toca un adorno de la bandeja y después el lugar en la cara.
 - **3D:** el árbol entero (three.js r128) con los adornos texturizados. Al tocar un adorno en el 3D, se selecciona.
-- **Ficha de cada adorno:** módulo, cara, x y altura en mm, diseño (cuando hay variantes) y color de pintura (por defecto, el del informe de pintura).
+- **Ficha de cada adorno:** módulo, cara, x y altura en mm, giro, diseño (cuando hay variantes) y color de pintura (por defecto, el del informe de pintura).
+- **Giro:** se aplica alrededor del centro de la silueta, en grados (positivo = antihorario mirando la cara desde afuera, entre −180 y 180). Se controla con los botones de 15° o la tecla R (Shift+R gira al otro lado). Los avisos usan el rectángulo de la silueta ya girada.
 - **Avisos:** se sale de la cara (con 30 mm de margen), se superpone con otro, lo cruza la guirnalda o queda sobre un fondo de su mismo color.
 - **Lista numerada:** por módulo, cara, altura y posición. Se exporta como CSV o como SVG de 20 caras.
 
@@ -28,7 +29,7 @@ Es un artefacto para reubicar los 77 adornos del árbol EMEC 2026 sobre las cara
 - **Cómo se orientan las caras:** la cara A mira a 90° en el M1, el M3 y el M5, y a 45° en el M2 y el M4. A la derecha de A siguen D, C y B (ver `NOMENCLATURA.md` del repo).
 - **Mapa compartido:** un solo documento de la base, `mapa/v2`, con estos campos:
   ```
-  { p: {id: [m,f,x,y]}, c: {id: color}, v: {id: diseño}, by: <id del navegador>, at: <ms> }
+  { p: {id: [m,f,x,y]}, c: {id: color}, v: {id: diseño}, r: {id: giro en grados}, by: <id del navegador>, at: <ms> }
   ```
   Los adornos que no están en `p` están en la bandeja.
 - **`data.json`:**
@@ -54,8 +55,9 @@ Es un artefacto para reubicar los 77 adornos del árbol EMEC 2026 sobre las cara
 6. **Cómo publicar:**
    - Leer antes la versión publicada (`get_artifact` o `list_files`), editar y publicar con `publish_files` en modo `patch` y `base_version`.
    - Si no sos el dueño, usar `edit_version` o `publish_version` sobre `index.html`. Solo el dueño puede cambiar `data.json`.
-7. **Probar en el visor real antes de entregar:** con la skill de emulador de artefactos, o al menos simulando una base con datos congelados. Comprobar que se puede arrastrar, escribir coordenadas, cambiar de cara, ubicar desde la bandeja y deshacer.
-8. **Estilo del equipo:** tipografía Maven Pro, paleta EMEC y textos en castellano rioplatense.
+7. **Botones de pestañas:** los de módulo llevan `data-m` y los de cara (`#ftabs`) llevan la clase `fsel`. En el clic, la cara se resuelve primero (el 03/12, un botón de cara tomado como módulo rompía la vista ampliada).
+8. **Probar en el visor real antes de entregar:** con la skill de emulador de artefactos, o al menos simulando una base con datos congelados. Comprobar que se puede arrastrar, escribir coordenadas, cambiar de cara, ubicar desde la bandeja y deshacer.
+9. **Estilo del equipo:** tipografía Maven Pro, paleta EMEC y textos en castellano rioplatense.
 
 ## Recomendaciones y pendientes
 - Las recomendaciones de diseño se anotan en `herramientas/mapa-adornos/RECOMENDACIONES.md` de este proyecto: fecha, quién, qué y por qué. No van dentro del mapa.
