@@ -50,6 +50,7 @@ Este es el repositorio unificado del proyecto: estructura, revestimiento, ola, a
 | Presentación A3 para los superiores | [`ARTEFACTOS.md`](ARTEFACTOS.md) |
 | Visor 3D del árbol decorado | [`ARTEFACTOS.md`](ARTEFACTOS.md) |
 | Revisor de planos del legajo V9 | [`ARTEFACTOS.md`](ARTEFACTOS.md) |
+| **Mapa de adornos** (2D + 3D, editable por el equipo) | https://claude.ai/artifact/KM6go1PYV8zYqRHVQJkpFC · cómo abrirlo: [`09_Herramientas/mapa-adornos/COMO_ABRIRLO.md`](09_Herramientas/mapa-adornos/COMO_ABRIRLO.md) |
 
 ## Estructura de carpetas
 
@@ -71,6 +72,7 @@ arbol-emec-2026/
 ├── 06_Electricidad/
 ├── 07_Traslado_y_Montaje/
 ├── 08_Presentacion_y_Costos/
+├── 09_Herramientas/           ← mapa de adornos: fuentes y guía para Claude
 └── 99_Archivo/                ← versiones superadas (no mandar al taller)
 ```
 

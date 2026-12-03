@@ -2,6 +2,9 @@
 
 Formato: `AAAA-MM-DD · quién · carpeta · qué cambió`. Lo más nuevo va arriba.
 
+## 2026-12-03
+- `09_Herramientas/mapa-adornos`: artefacto "Mapa de adornos EMEC" (77 piezas según el informe de pintura), con fuentes, guía para Claude, tutorial y registro de recomendaciones.
+
 ## 2026-12-01
 - **Unificación del proyecto en este repositorio.** Se juntaron:
   - el paquete general (`Arbol_EMEC_2026_paquete`): Documento clave, informe, listones, revestimiento, ola y adornos;

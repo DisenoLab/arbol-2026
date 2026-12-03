@@ -11,6 +11,7 @@ En claude.ai están todos juntos en la carpeta de artefactos **"Árbol EMEC 2026
 | Artefacto | Para qué sirve | Link |
 |---|---|---|
 | Revisión del legajo EMEC | Revisor de las 59 hojas del legajo V9: se marcan notas, cotas y zonas, y se pone el estado de cada hoja | https://claude.ai/artifact/VSZPJTiUStARBKL14NLcdn |
+| Mapa de adornos EMEC | Reubicar los 77 adornos sobre las caras, en 2D y 3D. Lo edita todo el equipo; guía en `09_Herramientas/mapa-adornos/` | https://claude.ai/artifact/KM6go1PYV8zYqRHVQJkpFC |
 | Árbol de Navidad EMEC · Presentación A3 | Presentación para los superiores (8 láminas, en Claude Design) | https://claude.ai/artifact/Sd7vz3ViURTqKD75vFkvuX |
 | Visor 3D "Árbol de Navidad de Economía Circular" (el que nombra el Documento clave) | Modelo 3D decorado. **Cada cambio de diseño tiene que reflejarse acá** | ⚠️ Lo tiene la otra cuenta del equipo; pegar acá el link compartido |
 
